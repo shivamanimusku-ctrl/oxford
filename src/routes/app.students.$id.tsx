@@ -143,7 +143,21 @@ function StudentProfile() {
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <Button onClick={() => toast.success(`Report card generated for ${s.name}`)}>
+            <Button
+              onClick={() => {
+                if (session?.role === "admin" || session?.role === "principal") {
+                  toast.success(`Report Card generated & signed for ${s.name}`, {
+                    description: `Signed by ${session?.name}`,
+                  });
+                  navigate({ to: "/app/report-cards" });
+                } else {
+                  toast.info(`Opening ${s.name}'s Report Card view`, {
+                    description: "Note: Report card generation is restricted to Principal and Admin.",
+                  });
+                  navigate({ to: "/app/report-cards" });
+                }
+              }}
+            >
               <Download className="size-4" /> Report card
             </Button>
             <Button

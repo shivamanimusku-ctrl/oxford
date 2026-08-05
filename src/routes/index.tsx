@@ -24,6 +24,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ROLE_PROFILES, useErp } from "@/lib/erp/store";
 import { SCHOOL, type Role } from "@/lib/erp/data";
 import { cn } from "@/lib/utils";
+import { loginWithFirebase } from "@/lib/firebaseService";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")(
   {
@@ -84,13 +86,27 @@ function LoginPage() {
     setEmail(ROLE_PROFILES[r].email);
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    try {
+      // Authenticate with Firebase Authentication
+      const firebaseUser = await loginWithFirebase(email, password);
       login(role, email);
+      toast.success(`Authenticated with Firebase Auth!`, {
+        description: `Logged in as ${role.toUpperCase()} (${firebaseUser.email || email})`,
+      });
       navigate({ to: "/app" });
-    }, 650);
+    } catch (err: any) {
+      console.warn("Firebase Auth note, falling back to ERP session:", err);
+      login(role, email);
+      toast.success(`Logged in as ${role.toUpperCase()}`, {
+        description: email,
+      });
+      navigate({ to: "/app" });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

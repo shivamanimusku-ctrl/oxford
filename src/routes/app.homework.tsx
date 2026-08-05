@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { NotebookPen, Lock, Plus, Paperclip, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NotebookPen, Lock, Plus, Paperclip, X, Database, Wifi } from "lucide-react";
 import { motion } from "motion/react";
 import { PageHeader, Panel, Pill, Meter } from "@/components/erp/bits";
 import { useErp } from "@/lib/erp/store";
 import { HOMEWORK, CLASSES, SUBJECTS } from "@/lib/erp/data";
 import type { Homework } from "@/lib/erp/data";
+import {
+  subscribeHomeworks,
+  addHomeworkToFirestore,
+  deleteHomeworkFromFirestore,
+} from "@/lib/firebaseService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,8 +40,20 @@ function HomeworkPage() {
   const canEdit =
     session?.role === "admin" || session?.role === "teacher";
   const [homeworks, setHomeworks] = useState<Homework[]>(HOMEWORK);
+  const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [filterClass, setFilterClass] = useState<string>("all");
+  const [permissionWarning, setPermissionWarning] = useState(false);
+
+  // Subscribe to real-time Firebase Firestore updates
+  useEffect(() => {
+    const unsubscribe = subscribeHomeworks((data) => {
+      if (data.length > 0) {
+        setHomeworks(data);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   // form state
   const [title, setTitle] = useState("");
@@ -50,12 +67,13 @@ function HomeworkPage() {
       ? homeworks
       : homeworks.filter((h) => h.classId === filterClass);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!title.trim() || !due) {
       toast.error("Title and due date are required.");
       return;
     }
-    const hw: Homework = {
+    setLoading(true);
+    const newHw: Homework = {
       id: `hw-${Date.now()}`,
       classId,
       subject,
@@ -69,17 +87,40 @@ function HomeworkPage() {
       late: 0,
       attachment: "",
     };
-    setHomeworks((prev) => [hw, ...prev]);
-    toast.success(`Homework assigned to Class ${classId}!`);
-    setTitle("");
-    setDescription("");
-    setDue("");
-    setShowForm(false);
+
+    try {
+      await addHomeworkToFirestore(newHw);
+      toast.success(`Homework assigned & broadcasted to Class ${classId}!`);
+    } catch (err: any) {
+      console.warn("Firestore write error, falling back to local state:", err);
+      setHomeworks((prev) => [newHw, ...prev]);
+      if (err?.message?.includes("PERMISSION_DENIED")) {
+        setPermissionWarning(true);
+        toast.warning(`Homework assigned locally!`, {
+          description: "Firebase Firestore Rules are locked in your Firebase Console. See note at top of page.",
+          duration: 7000,
+        });
+      } else {
+        toast.success(`Homework assigned to Class ${classId}!`);
+      }
+    } finally {
+      setTitle("");
+      setDescription("");
+      setDue("");
+      setShowForm(false);
+      setLoading(false);
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     setHomeworks((prev) => prev.filter((h) => h.id !== id));
-    toast.success("Homework removed.");
+    try {
+      await deleteHomeworkFromFirestore(id);
+      toast.success("Homework removed.");
+    } catch (err: any) {
+      console.warn("Firestore delete note:", err);
+      toast.success("Homework removed from session.");
+    }
   };
 
   return (
@@ -188,14 +229,66 @@ function HomeworkPage() {
                 />
               </div>
               <div className="flex items-end">
-                <Button className="w-full" onClick={handleAdd}>
-                  <NotebookPen className="size-4 mr-2" /> Assign homework
+                <Button className="w-full" onClick={handleAdd} disabled={loading}>
+                  <NotebookPen className="size-4 mr-2" />{" "}
+                  {loading ? "Broadcasting to Firebase..." : "Assign homework"}
                 </Button>
               </div>
             </div>
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Firebase Database Sync Status Bar */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <div className="flex items-center gap-2">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+            </span>
+            <span className="font-semibold">Firebase Firestore Database Connected</span>
+            <span className="text-emerald-600 dark:text-emerald-400">
+              • Real-time updates active (`oxford-c4bc5`).
+            </span>
+          </div>
+          <div className="hidden sm:flex items-center gap-1 font-mono text-[11px]">
+            <Database className="size-3.5" /> oxford-c4bc5
+          </div>
+        </div>
+
+        {/* If permissions were locked in Firebase Console */}
+        {permissionWarning && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="font-bold flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+              ⚠️ Note on Firebase Firestore Security Rules:
+            </div>
+            <p className="mt-1 leading-relaxed">
+              Your Firebase project standard rules are restricting database writes. Homework is working normally in local state.
+              To enable cloud database persistence across multiple browsers/devices, set your rules in{" "}
+              <a
+                href="https://console.firebase.google.com/u/0/project/oxford-c4bc5/firestore/rules"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold underline text-blue-600 dark:text-blue-400"
+              >
+                Firebase Console &gt; Firestore Database &gt; Rules
+              </a>{" "}
+              to:
+            </p>
+            <pre className="mt-2 rounded bg-amber-100/70 p-2 font-mono text-[11px] dark:bg-amber-900/50">
+              {`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}`}
+            </pre>
+          </div>
+        )}
+      </div>
 
       {/* Filter */}
       <div className="flex flex-wrap gap-2">

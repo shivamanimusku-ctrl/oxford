@@ -17,6 +17,12 @@ import {
   type Role,
   type Student,
 } from "./data";
+import {
+  seedInitialFirestoreData,
+  subscribeNotifications,
+  logoutFirebase,
+} from "../firebaseService";
+import { toast } from "sonner";
 
 export interface Session {
   role: Role;
@@ -125,6 +131,28 @@ export function ErpProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Firebase Firestore initial seed & real-time notification listener
+  useEffect(() => {
+    seedInitialFirestoreData();
+
+    let initialLoad = true;
+    const unsub = subscribeNotifications((notifs) => {
+      if (!initialLoad && notifs.length > 0) {
+        const latest = notifs[0];
+        if (latest.unread && latest.tag === "homework") {
+          toast.info(latest.title, {
+            description: latest.description,
+            duration: 5000,
+          });
+        }
+      }
+      initialLoad = false;
+      setNotifications(notifs);
+    });
+
+    return () => unsub();
+  }, []);
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem("ohs-theme", theme);
@@ -138,6 +166,7 @@ export function ErpProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    logoutFirebase().catch(() => {});
     setSession(null);
     localStorage.removeItem("ohs-session");
   }, []);

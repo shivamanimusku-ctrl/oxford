@@ -14,10 +14,12 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAchievementsRouteImport } from './routes/app.achievements'
 import { Route as AppAiAnalyticsRouteImport } from './routes/app.ai-analytics'
+import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppAttendanceRouteImport } from './routes/app.attendance'
 import { Route as AppCircularRouteImport } from './routes/app.circular'
 import { Route as AppClassSummaryRouteImport } from './routes/app.class-summary'
 import { Route as AppHomeworkRouteImport } from './routes/app.homework'
+import { Route as AppReportCardsRouteImport } from './routes/app.report-cards'
 import { Route as AppTimetableRouteImport } from './routes/app.timetable'
 import { Route as AppStudentsIndexRouteImport } from './routes/app.students.index'
 import { Route as AppStudentsIdRouteImport } from './routes/app.students.$id'
@@ -47,6 +49,11 @@ const AppAiAnalyticsRoute = AppAiAnalyticsRouteImport.update({
   path: '/ai-analytics',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAttendanceRoute = AppAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
@@ -65,6 +72,11 @@ const AppClassSummaryRoute = AppClassSummaryRouteImport.update({
 const AppHomeworkRoute = AppHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportCardsRoute = AppReportCardsRouteImport.update({
+  id: '/report-cards',
+  path: '/report-cards',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTimetableRoute = AppTimetableRouteImport.update({
@@ -88,10 +100,12 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/app/achievements': typeof AppAchievementsRoute
   '/app/ai-analytics': typeof AppAiAnalyticsRoute
+  '/app/analytics': typeof AppAnalyticsRoute
   '/app/attendance': typeof AppAttendanceRoute
   '/app/circular': typeof AppCircularRoute
   '/app/class-summary': typeof AppClassSummaryRoute
   '/app/homework': typeof AppHomeworkRoute
+  '/app/report-cards': typeof AppReportCardsRoute
   '/app/timetable': typeof AppTimetableRoute
   '/app/': typeof AppIndexRoute
   '/app/students/$id': typeof AppStudentsIdRoute
@@ -101,10 +115,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app/achievements': typeof AppAchievementsRoute
   '/app/ai-analytics': typeof AppAiAnalyticsRoute
+  '/app/analytics': typeof AppAnalyticsRoute
   '/app/attendance': typeof AppAttendanceRoute
   '/app/circular': typeof AppCircularRoute
   '/app/class-summary': typeof AppClassSummaryRoute
   '/app/homework': typeof AppHomeworkRoute
+  '/app/report-cards': typeof AppReportCardsRoute
   '/app/timetable': typeof AppTimetableRoute
   '/app': typeof AppIndexRoute
   '/app/students/$id': typeof AppStudentsIdRoute
@@ -116,10 +132,12 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/app/achievements': typeof AppAchievementsRoute
   '/app/ai-analytics': typeof AppAiAnalyticsRoute
+  '/app/analytics': typeof AppAnalyticsRoute
   '/app/attendance': typeof AppAttendanceRoute
   '/app/circular': typeof AppCircularRoute
   '/app/class-summary': typeof AppClassSummaryRoute
   '/app/homework': typeof AppHomeworkRoute
+  '/app/report-cards': typeof AppReportCardsRoute
   '/app/timetable': typeof AppTimetableRoute
   '/app/': typeof AppIndexRoute
   '/app/students/$id': typeof AppStudentsIdRoute
@@ -132,10 +150,12 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/achievements'
     | '/app/ai-analytics'
+    | '/app/analytics'
     | '/app/attendance'
     | '/app/circular'
     | '/app/class-summary'
     | '/app/homework'
+    | '/app/report-cards'
     | '/app/timetable'
     | '/app/'
     | '/app/students/$id'
@@ -145,10 +165,12 @@ export interface FileRouteTypes {
     | '/'
     | '/app/achievements'
     | '/app/ai-analytics'
+    | '/app/analytics'
     | '/app/attendance'
     | '/app/circular'
     | '/app/class-summary'
     | '/app/homework'
+    | '/app/report-cards'
     | '/app/timetable'
     | '/app'
     | '/app/students/$id'
@@ -159,10 +181,12 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/achievements'
     | '/app/ai-analytics'
+    | '/app/analytics'
     | '/app/attendance'
     | '/app/circular'
     | '/app/class-summary'
     | '/app/homework'
+    | '/app/report-cards'
     | '/app/timetable'
     | '/app/'
     | '/app/students/$id'
@@ -211,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAiAnalyticsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/analytics': {
+      id: '/app/analytics'
+      path: '/analytics'
+      fullPath: '/app/analytics'
+      preLoaderRoute: typeof AppAnalyticsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/attendance': {
       id: '/app/attendance'
       path: '/attendance'
@@ -237,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/homework'
       fullPath: '/app/homework'
       preLoaderRoute: typeof AppHomeworkRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/report-cards': {
+      id: '/app/report-cards'
+      path: '/report-cards'
+      fullPath: '/app/report-cards'
+      preLoaderRoute: typeof AppReportCardsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/timetable': {
@@ -266,10 +304,12 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAchievementsRoute: typeof AppAchievementsRoute
   AppAiAnalyticsRoute: typeof AppAiAnalyticsRoute
+  AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppAttendanceRoute: typeof AppAttendanceRoute
   AppCircularRoute: typeof AppCircularRoute
   AppClassSummaryRoute: typeof AppClassSummaryRoute
   AppHomeworkRoute: typeof AppHomeworkRoute
+  AppReportCardsRoute: typeof AppReportCardsRoute
   AppTimetableRoute: typeof AppTimetableRoute
   AppIndexRoute: typeof AppIndexRoute
   AppStudentsIdRoute: typeof AppStudentsIdRoute
@@ -279,10 +319,12 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAchievementsRoute: AppAchievementsRoute,
   AppAiAnalyticsRoute: AppAiAnalyticsRoute,
+  AppAnalyticsRoute: AppAnalyticsRoute,
   AppAttendanceRoute: AppAttendanceRoute,
   AppCircularRoute: AppCircularRoute,
   AppClassSummaryRoute: AppClassSummaryRoute,
   AppHomeworkRoute: AppHomeworkRoute,
+  AppReportCardsRoute: AppReportCardsRoute,
   AppTimetableRoute: AppTimetableRoute,
   AppIndexRoute: AppIndexRoute,
   AppStudentsIdRoute: AppStudentsIdRoute,
